@@ -3,450 +3,416 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Project Tracker</title>
+<title>Events Tracker</title>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; background: #0a0a0a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #ccc; }
-
-  .app { max-width: 900px; margin: 0 auto; min-height: 100vh; }
-
-  /* NAV */
-  .nav { background: #111; border-bottom: 1px solid #222; display: flex; align-items: center; padding: 0 20px; position: sticky; top: 0; z-index: 10; }
-  .nav-logo { font-size: 13px; font-weight: 600; color: #4ec94e; padding: 0 16px 0 0; border-right: 1px solid #222; margin-right: 8px; line-height: 50px; letter-spacing: .08em; text-transform: uppercase; }
-  .tab { padding: 0 16px; line-height: 50px; font-size: 13px; color: #555; cursor: pointer; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; white-space: nowrap; user-select: none; }
-  .tab:hover { color: #aaa; }
-  .tab.active { color: #4ec94e; border-bottom-color: #4ec94e; }
-
-  /* PANELS */
-  .panel { display: none; padding: 24px 20px; }
-  .panel.active { display: block; }
-
-  /* TOP BAR */
-  .live-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-  .live-indicator { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #4a9a4a; }
-  .pulse { width: 7px; height: 7px; border-radius: 50%; background: #4ec94e; animation: blink 2s infinite; flex-shrink: 0; }
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
-  .refresh-btn { font-size: 12px; color: #555; cursor: pointer; padding: 5px 12px; border: 1px solid #2a2a2a; border-radius: 6px; background: #161616; transition: color .15s, border-color .15s; }
-  .refresh-btn:hover { color: #aaa; border-color: #3a3a3a; }
-
-  /* SHEET STATUS */
-  .sheet-status { font-size: 12px; color: #555; text-align: center; padding: 9px; border: 1px dashed #222; border-radius: 6px; margin-bottom: 14px; }
-  .sheet-status.ok { color: #4a9a4a; border-color: #2a4a2a; border-style: solid; }
-
-  /* STATS */
-  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 18px; }
-  .stat { background: #161616; border: 1px solid #1e1e1e; border-radius: 8px; padding: 12px 14px; }
-  .stat-lbl { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
-  .stat-val { font-size: 22px; font-weight: 500; }
-  .g { color: #4ec94e; } .gy { color: #555; } .w { color: #ccc; } .r { color: #b94a4a; } .b { color: #4a7fa0; }
-
-  /* SECTION TITLES */
-  .section-title { font-size: 10px; color: #3a3a3a; text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 10px; }
-  .section-title:first-child { margin-top: 0; }
-
-  /* EVENT CARDS */
-  .ev-grid { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
-  .ev-card { background: #161616; border: 1px solid #1e1e1e; border-radius: 8px; padding: 10px 14px; display: grid; grid-template-columns: 10px 1fr auto; gap: 12px; align-items: center; }
-  .ev-card.confirmed { border-left: 3px solid #4ec94e; }
-  .ev-card.tentative { border-left: 3px dashed #333; }
-  .ev-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .ev-dot.confirmed { background: #4ec94e; }
-  .ev-dot.tentative { background: transparent; border: 1.5px solid #444; }
-  .ev-name { font-size: 13px; font-weight: 500; color: #ccc; margin-bottom: 3px; }
-  .ev-meta { font-size: 11px; color: #444; }
-  .ev-actions { display: flex; align-items: center; gap: 6px; flex-direction: column; align-items: flex-end; }
-  .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 10px; font-weight: 500; }
-  .b-conf { background: #1a2e1a; color: #4ec94e; }
-  .b-tent { background: #1e1e1e; color: #444; border: 1px solid #2a2a2a; }
-  .icon-btn { background: none; border: none; cursor: pointer; font-size: 11px; color: #3a3a3a; padding: 0; line-height: 1; transition: color .15s; }
-  .icon-btn:hover { color: #b94a4a; }
-  .tog-btn { background: none; border: none; cursor: pointer; font-size: 10px; color: #2a4a2a; padding: 0; transition: color .15s; }
-  .tog-btn:hover { color: #4ec94e; }
-
-  /* ADD FORM */
-  .add-form { background: #161616; border: 1px solid #1e1e1e; border-radius: 8px; padding: 16px; margin-top: 6px; }
-  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-  .form-row.single { grid-template-columns: 1fr; }
-  .fi { display: flex; flex-direction: column; gap: 5px; }
-  .fi label { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: .06em; }
-  .fi input, .fi select { background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 6px; color: #ccc; padding: 7px 10px; font-size: 12px; width: 100%; outline: none; font-family: inherit; transition: border-color .15s; }
-  .fi input:focus, .fi select:focus { border-color: #3a6a3a; }
-  .fi select option { background: #111; }
-  .add-btn { background: #1a2e1a; border: 1px solid #2a5c2a; color: #4ec94e; border-radius: 6px; padding: 8px 16px; font-size: 12px; cursor: pointer; font-weight: 500; font-family: inherit; transition: background .15s; }
-  .add-btn:hover { background: #1e3a1e; }
-
-  /* TIMELINE */
-  .timeline-wrap { overflow-x: auto; margin-bottom: 16px; }
-  .tl-inner { min-width: 560px; }
-  .tl-header { display: flex; padding-left: 130px; margin-bottom: 6px; }
-  .month-label { font-size: 10px; color: #333; text-transform: uppercase; letter-spacing: .05em; flex: 1; text-align: center; }
-  .tl-row { display: flex; align-items: center; height: 30px; }
-  .tl-label { width: 130px; font-size: 11px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 10px; flex-shrink: 0; }
-  .tl-track { flex: 1; background: #111; border-radius: 3px; height: 14px; position: relative; border: 1px solid #1a1a1a; overflow: hidden; }
-  .tl-bar { position: absolute; height: 100%; top: 0; border-radius: 2px; }
-  .tl-bar.confirmed { background: #1e4a1e; border: 1px solid #2a6a2a; }
-  .tl-bar.tentative { background: repeating-linear-gradient(90deg, #1a2e1a 0, #1a2e1a 4px, #0a0a0a 4px, #0a0a0a 8px); }
-  .today-line { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #4ec94e; opacity: .6; z-index: 2; }
-  .tl-legend { display: flex; gap: 20px; margin-top: 12px; }
-  .tl-leg-item { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #444; }
-  .leg-swatch { width: 22px; height: 8px; border-radius: 2px; }
-
-  /* TASKS TABLE */
-  .table-scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 400px; }
-  th { text-align: left; padding: 7px 10px; font-size: 10px; color: #3a3a3a; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid #1a1a1a; font-weight: 500; }
-  td { padding: 7px 10px; border-bottom: 1px solid #141414; color: #777; vertical-align: middle; }
-  tr:last-child td { border-bottom: none; }
-  tr:hover td { background: #111; }
-  .empty-msg { text-align: center; padding: 28px; font-size: 12px; color: #333; }
-
-  /* IMPACT */
-  .impact-box { background: #161616; border: 1px solid #1e1e1e; border-radius: 8px; margin-bottom: 16px; overflow: hidden; }
-  .impact-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #141414; }
-  .impact-row:last-child { border-bottom: none; }
-  .impact-name { font-size: 12px; color: #888; }
-  .impact-tag { font-size: 10px; color: #333; margin-left: 8px; }
-  .impact-right { text-align: right; }
-  .impact-span { font-size: 13px; color: #4ec94e; font-weight: 500; }
-  .impact-dates { font-size: 10px; color: #444; margin-top: 2px; }
-  .project-window { background: #161616; border: 1px solid #1e1e1e; border-radius: 8px; padding: 14px 16px; }
-  .pw-main { font-size: 14px; color: #888; margin-bottom: 6px; }
-  .pw-main span { color: #4ec94e; font-weight: 500; }
-  .pw-sub { font-size: 11px; color: #333; }
-
-  @media (max-width: 500px) {
-    .form-row { grid-template-columns: 1fr; }
-    .nav-logo { display: none; }
-  }
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0a0a0a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#ccc}
+.app{max-width:960px;margin:0 auto;min-height:100vh}
+.nav{background:#0f0f0f;border-bottom:1px solid #1e1e1e;display:flex;align-items:center;padding:0 20px;position:sticky;top:0;z-index:20}
+.nav-logo{font-size:12px;font-weight:600;color:#4ec94e;letter-spacing:.1em;text-transform:uppercase;padding-right:16px;border-right:1px solid #1e1e1e;margin-right:8px;line-height:50px;white-space:nowrap}
+.tab{padding:0 14px;line-height:50px;font-size:13px;color:#444;cursor:pointer;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;user-select:none}
+.tab:hover{color:#888}
+.tab.active{color:#4ec94e;border-bottom-color:#4ec94e}
+.panel{display:none;padding:22px 20px}
+.panel.active{display:block}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.live{display:flex;align-items:center;gap:7px;font-size:12px;color:#3a7a3a}
+.dot{width:7px;height:7px;border-radius:50%;background:#4ec94e;flex-shrink:0;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+.rbtn{font-size:12px;color:#444;cursor:pointer;padding:5px 12px;border:1px solid #1e1e1e;border-radius:6px;background:#111;transition:all .15s;font-family:inherit}
+.rbtn:hover{color:#aaa;border-color:#333}
+.notice{font-size:12px;padding:9px 12px;border-radius:6px;margin-bottom:14px;text-align:center;border:1px dashed #222;color:#333}
+.notice.ok{color:#3a7a3a;border:1px solid #1a3a1a;background:#0d1a0d}
+.notice.warn{color:#7a5a1a;border:1px solid #3a2a10;background:#150f00}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:20px}
+.stat{background:#111;border:1px solid #1a1a1a;border-radius:8px;padding:12px 14px}
+.slbl{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.sval{font-size:22px;font-weight:500}
+.cg{color:#4ec94e}.cgy{color:#333}.cw{color:#bbb}.cr{color:#a04040}.cb{color:#4080a0}.cam{color:#9a7a2a}
+.sec{font-size:10px;color:#2a2a2a;text-transform:uppercase;letter-spacing:.08em;margin:20px 0 10px}
+.ev-list{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.ev{background:#111;border:1px solid #1a1a1a;border-radius:8px;padding:11px 14px;display:grid;grid-template-columns:10px 1fr auto;gap:12px;align-items:start}
+.ev.confirmed{border-left:3px solid #4ec94e}
+.ev.tentative{border-left:3px dashed #252525}
+.ev-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.ev-dot.confirmed{background:#4ec94e}
+.ev-dot.tentative{background:transparent;border:1.5px solid #333}
+.ev-name{font-size:13px;font-weight:500;color:#ccc;margin-bottom:4px}
+.ev-sub{font-size:11px;color:#3a3a3a;line-height:1.8;display:flex;flex-wrap:wrap;gap:0 12px}
+.ev-pill{display:inline-flex;align-items:center;gap:3px}
+.ev-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:500;white-space:nowrap}
+.bc{background:#0d1e0d;color:#4ec94e;border:1px solid #1a3a1a}
+.bt{background:#141414;color:#2a2a2a;border:1px solid #1e1e1e}
+.btype{background:#111;color:#444;border:1px solid #1e1e1e}
+.ibtn{background:none;border:none;cursor:pointer;font-size:10px;color:#1e3e1e;padding:0;transition:color .15s;font-family:inherit}
+.ibtn:hover{color:#4ec94e}
+.dbtn{background:none;border:none;cursor:pointer;font-size:13px;color:#222;padding:0 2px;transition:color .15s}
+.dbtn:hover{color:#a04040}
+.none-msg{font-size:12px;color:#1e1e1e;padding:8px 0}
+.fi{display:flex;flex-direction:column;gap:4px}
+.fi label{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:.06em}
+.fi input,.fi select{background:#0a0a0a;border:1px solid #222;border-radius:6px;color:#ccc;padding:7px 10px;font-size:12px;outline:none;font-family:inherit;width:100%;transition:border-color .15s}
+.fi input:focus,.fi select:focus{border-color:#3a6a3a}
+.fi select option{background:#111}
+.add-btn{background:#0d1e0d;border:1px solid #2a5c2a;color:#4ec94e;border-radius:6px;padding:8px 16px;font-size:12px;cursor:pointer;font-weight:500;font-family:inherit;transition:background .15s}
+.add-btn:hover{background:#111e11}
+.tl-wrap{overflow-x:auto;margin-bottom:16px}
+.tl-inner{min-width:560px}
+.tl-head{display:flex;padding-left:150px;margin-bottom:6px}
+.tl-mlbl{font-size:10px;color:#252525;text-transform:uppercase;letter-spacing:.04em;flex:1;text-align:center}
+.tl-row{display:flex;align-items:center;height:28px;margin-bottom:4px}
+.tl-lbl{width:150px;font-size:11px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px;flex-shrink:0}
+.tl-track{flex:1;background:#0d0d0d;border-radius:3px;height:13px;position:relative;border:1px solid #141414;overflow:hidden}
+.tl-bar{position:absolute;height:100%;top:0;border-radius:2px}
+.tl-bar.confirmed{background:#1a4a1a;border:1px solid #2a6a2a}
+.tl-bar.tentative{background:repeating-linear-gradient(90deg,#152015 0,#152015 4px,#0a0a0a 4px,#0a0a0a 8px)}
+.tl-today{position:absolute;top:-3px;bottom:-3px;width:1px;background:#4ec94e;opacity:.5;z-index:2}
+.tl-leg{display:flex;gap:18px;margin-top:10px}
+.tl-li{display:flex;align-items:center;gap:7px;font-size:11px;color:#333}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:500px}
+th{text-align:left;padding:7px 10px;font-size:10px;color:#333;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #1a1a1a;font-weight:500;white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid #111;color:#555;vertical-align:top;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr:hover td{background:#0d0d0d;color:#888}
+tr:last-child td{border-bottom:none}
+.empty-msg{text-align:center;padding:28px;font-size:12px;color:#222}
+.imp-box{background:#111;border:1px solid #1a1a1a;border-radius:8px;overflow:hidden;margin-bottom:16px}
+.imp-row{display:flex;align-items:flex-start;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #0f0f0f;gap:10px}
+.imp-row:last-child{border-bottom:none}
+.imp-name{font-size:12px;color:#666;margin-bottom:2px}
+.imp-sub{font-size:10px;color:#2a2a2a}
+.imp-val{font-size:13px;color:#4ec94e;font-weight:500;text-align:right}
+.imp-sub2{font-size:10px;color:#2a2a2a;text-align:right;margin-top:2px}
+.pw{background:#111;border:1px solid #1a1a1a;border-radius:8px;padding:14px 16px}
+.pw-main{font-size:14px;color:#666;margin-bottom:5px}
+.pw-main em{color:#4ec94e;font-style:normal;font-weight:500}
+.pw-sub{font-size:11px;color:#2a2a2a}
+@media(max-width:520px){.nav-logo{display:none}.tab{padding:0 10px;font-size:12px}}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="nav">
-    <div class="nav-logo">Tracker</div>
-    <div class="tab active" data-tab="events" onclick="switchTab(this,'events')">Events</div>
-    <div class="tab" data-tab="tasks" onclick="switchTab(this,'tasks')">Tasks</div>
-    <div class="tab" data-tab="timeline" onclick="switchTab(this,'timeline')">Timeline</div>
-    <div class="tab" data-tab="impact" onclick="switchTab(this,'impact')">Impact</div>
+    <div class="nav-logo">Events Tracker</div>
+    <div class="tab active" onclick="switchTab(this,'events')">Events</div>
+    <div class="tab" onclick="switchTab(this,'timeline')">Timeline</div>
+    <div class="tab" onclick="switchTab(this,'alldata')">All data</div>
+    <div class="tab" onclick="switchTab(this,'impact')">Impact</div>
   </div>
 
-  <!-- EVENTS TAB -->
+  <!-- EVENTS -->
   <div id="tab-events" class="panel active">
-    <div class="live-bar">
-      <div class="live-indicator"><div class="pulse"></div><span id="ev-status">Loading sheet...</span></div>
-      <button class="refresh-btn" onclick="loadSheet()">↻ Refresh</button>
+    <div class="topbar">
+      <div class="live"><div class="dot"></div><span id="ev-status">Connecting to sheet...</span></div>
+      <button class="rbtn" onclick="loadSheet()">↻ Refresh</button>
     </div>
-    <div id="sheet-msg" class="sheet-status"></div>
-    <div class="stat-row">
-      <div class="stat"><div class="stat-lbl">Total events</div><div class="stat-val w" id="e-total">0</div></div>
-      <div class="stat"><div class="stat-lbl">Confirmed</div><div class="stat-val g" id="e-conf">0</div></div>
-      <div class="stat"><div class="stat-lbl">Tentative</div><div class="stat-val gy" id="e-tent">0</div></div>
-      <div class="stat"><div class="stat-lbl">Days span</div><div class="stat-val w" id="e-span">—</div></div>
+    <div id="ev-notice" class="notice">Connecting to your Google Sheet...</div>
+    <div class="stats">
+      <div class="stat"><div class="slbl">Total events</div><div class="sval cw" id="s-total">—</div></div>
+      <div class="stat"><div class="slbl">Confirmed</div><div class="sval cg" id="s-conf">—</div></div>
+      <div class="stat"><div class="slbl">Tentative</div><div class="sval cgy" id="s-tent">—</div></div>
+      <div class="stat"><div class="slbl">Network</div><div class="sval cb" id="s-net">—</div></div>
+      <div class="stat"><div class="slbl">Industry</div><div class="sval cam" id="s-ind">—</div></div>
     </div>
-    <div class="section-title">Confirmed events</div>
-    <div class="ev-grid" id="confirmed-list"></div>
-    <div class="section-title">Tentative events</div>
-    <div class="ev-grid" id="tentative-list"></div>
-    <div class="section-title">Add event</div>
-    <div class="add-form">
-      <div class="form-row">
-        <div class="fi"><label>Event name</label><input id="new-name" placeholder="e.g. Product launch" /></div>
-        <div class="fi"><label>Status</label>
-          <select id="new-status">
-            <option value="confirmed">Confirmed</option>
-            <option value="tentative">Tentative</option>
-          </select>
+    <div class="sec">Confirmed events</div>
+    <div class="ev-list" id="conf-list"><div class="none-msg">Loading...</div></div>
+    <div class="sec">Tentative / unconfirmed</div>
+    <div class="ev-list" id="tent-list"><div class="none-msg">Loading...</div></div>
+    <div class="sec" style="margin-top:28px">Add manual event</div>
+    <div style="background:#111;border:1px solid #1a1a1a;border-radius:8px;padding:16px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div class="fi"><label>Event name</label><input id="f-name" placeholder="e.g. NZ Launch"/></div>
+        <div class="fi"><label>Event type</label>
+          <select id="f-type"><option>Network Event</option><option>Industry Event</option><option>Site Visit</option><option>Other</option></select>
         </div>
       </div>
-      <div class="form-row">
-        <div class="fi"><label>Start date</label><input type="date" id="new-start" /></div>
-        <div class="fi"><label>End date</label><input type="date" id="new-end" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+        <div class="fi"><label>Year</label><input id="f-year" type="number" value="2026"/></div>
+        <div class="fi"><label>Month</label><input id="f-month" placeholder="e.g. June"/></div>
+        <div class="fi"><label>Status</label>
+          <select id="f-status"><option value="tentative">Tentative</option><option value="confirmed">Confirmed</option></select>
+        </div>
       </div>
-      <div class="form-row single">
-        <div class="fi"><label>Category</label><input id="new-cat" placeholder="e.g. Marketing, Launch, Review" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div class="fi"><label>Date / range</label><input id="f-date" placeholder="e.g. 10th–12th June"/></div>
+        <div class="fi"><label>Location</label><input id="f-loc" placeholder="e.g. Auckland"/></div>
       </div>
-      <button class="add-btn" onclick="addEvent()">+ Add event</button>
+      <button class="add-btn" onclick="addManual()">+ Add event</button>
     </div>
   </div>
 
-  <!-- TASKS TAB -->
-  <div id="tab-tasks" class="panel">
-    <div class="live-bar">
-      <div class="live-indicator"><div class="pulse"></div><span id="task-status">Fetching from sheet...</span></div>
-      <button class="refresh-btn" onclick="loadSheet()">↻ Refresh</button>
-    </div>
-    <div class="stat-row">
-      <div class="stat"><div class="stat-lbl">Total</div><div class="stat-val w" id="t-total">—</div></div>
-      <div class="stat"><div class="stat-lbl">Done</div><div class="stat-val g" id="t-done">—</div></div>
-      <div class="stat"><div class="stat-lbl">In progress</div><div class="stat-val b" id="t-prog">—</div></div>
-      <div class="stat"><div class="stat-lbl">Blocked</div><div class="stat-val r" id="t-block">—</div></div>
-    </div>
-    <div class="table-scroll">
-      <table>
-        <thead><tr id="task-head"></tr></thead>
-        <tbody id="task-body"></tbody>
-      </table>
-      <div class="empty-msg" id="task-empty">Connect your sheet to see tasks</div>
-    </div>
-  </div>
-
-  <!-- TIMELINE TAB -->
+  <!-- TIMELINE -->
   <div id="tab-timeline" class="panel">
-    <div class="section-title">Event timeline</div>
-    <div class="timeline-wrap">
-      <div class="tl-inner">
-        <div class="tl-header" id="tl-months"></div>
-        <div id="tl-rows"></div>
-      </div>
+    <div class="topbar">
+      <div class="live"><div class="dot"></div><span id="tl-status">Timeline</span></div>
+      <button class="rbtn" onclick="loadSheet()">↻ Refresh</button>
     </div>
-    <div class="tl-legend">
-      <div class="tl-leg-item"><div class="leg-swatch" style="background:#1e4a1e;border:1px solid #2a6a2a"></div>Confirmed</div>
-      <div class="tl-leg-item"><div class="leg-swatch" style="background:repeating-linear-gradient(90deg,#1a2e1a 0,#1a2e1a 4px,#0a0a0a 4px,#0a0a0a 8px)"></div>Tentative</div>
-      <div class="tl-leg-item"><div style="width:1px;height:12px;background:#4ec94e;opacity:.6"></div>Today</div>
+    <div class="tl-wrap"><div class="tl-inner">
+      <div class="tl-head" id="tl-months"></div>
+      <div id="tl-rows"></div>
+    </div></div>
+    <div class="tl-leg">
+      <div class="tl-li"><div style="width:20px;height:8px;background:#1a4a1a;border:1px solid #2a6a2a;border-radius:2px"></div>Confirmed</div>
+      <div class="tl-li"><div style="width:20px;height:8px;background:repeating-linear-gradient(90deg,#152015 0,#152015 4px,#0a0a0a 4px,#0a0a0a 8px);border-radius:2px"></div>Tentative</div>
+      <div class="tl-li"><div style="width:1px;height:12px;background:#4ec94e;opacity:.5"></div>Today</div>
     </div>
   </div>
 
-  <!-- IMPACT TAB -->
+  <!-- ALL DATA -->
+  <div id="tab-alldata" class="panel">
+    <div class="topbar">
+      <div class="live"><div class="dot"></div><span id="all-status">Loading...</span></div>
+      <button class="rbtn" onclick="loadSheet()">↻ Refresh</button>
+    </div>
+    <div class="tbl-wrap">
+      <table><thead><tr id="all-head"></tr></thead><tbody id="all-body"></tbody></table>
+      <div class="empty-msg" id="all-empty">Connect your sheet to see all data</div>
+    </div>
+  </div>
+
+  <!-- IMPACT -->
   <div id="tab-impact" class="panel">
-    <div class="section-title">Timeline impact — event durations</div>
-    <div class="impact-box" id="impact-list">
-      <div class="empty-msg">No events yet</div>
-    </div>
-    <div class="section-title">Overall project window</div>
-    <div class="project-window" id="project-window">
-      <div class="pw-main">Add events to see the project window</div>
-    </div>
+    <div class="sec" style="margin-top:0">Events by type</div>
+    <div class="imp-box" id="imp-type"><div class="empty-msg">No data</div></div>
+    <div class="sec">Events by month</div>
+    <div class="imp-box" id="imp-month"><div class="empty-msg">No data</div></div>
+    <div class="sec">Project window</div>
+    <div class="pw" id="imp-window"><div class="pw-main" style="color:#222">Load data to see project window</div></div>
   </div>
 </div>
 
 <script>
 const SHEET_ID = '1PBegopDmRxg34ELK50oC_B5nc5d9P_c-';
 const GID = '1969790348';
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-let events = [
-  {id:1,name:'Planning workshop',status:'confirmed',start:'2025-05-01',end:'2025-05-03',cat:'Planning'},
-  {id:2,name:'Stakeholder review',status:'confirmed',start:'2025-05-15',end:'2025-05-15',cat:'Review'},
-  {id:3,name:'Beta launch',status:'tentative',start:'2025-06-01',end:'2025-06-07',cat:'Launch'},
-  {id:4,name:'Marketing campaign',status:'tentative',start:'2025-06-10',end:'2025-06-30',cat:'Marketing'},
-  {id:5,name:'Full launch',status:'tentative',start:'2025-07-01',end:'2025-07-05',cat:'Launch'},
-];
-let nextId = 10;
+function monthIndex(m) {
+  if (!m) return -1;
+  return MONTHS.findIndex(x => x.toLowerCase().startsWith(String(m).toLowerCase().slice(0,3)));
+}
+
+let sheetEvents = [];
+let manualEvents = [];
+let nextId = 1000;
 
 function switchTab(el, name) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   el.classList.add('active');
-  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
   if (name === 'timeline') renderTimeline();
   if (name === 'impact') renderImpact();
 }
 
-function fmtDate(d) {
-  if (!d) return '';
-  const dt = new Date(d + 'T00:00:00');
-  return dt.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+function allEvs() { return [...sheetEvents, ...manualEvents]; }
+
+function isConf(ev) {
+  const c = String(ev.confirmed || '').toLowerCase().trim();
+  return c.includes('confirm') || c === 'yes' || c === 'true' || c === '1';
 }
 
-function daysBetween(a, b) {
-  return Math.round((new Date(b) - new Date(a)) / 86400000);
+function sortKey(ev) {
+  const mi = monthIndex(ev.month);
+  return (parseInt(ev.year) || 2026) * 100 + (mi >= 0 ? mi : 99);
 }
 
 function renderEvents() {
-  const conf = events.filter(e => e.status === 'confirmed').sort((a,b) => a.start.localeCompare(b.start));
-  const tent = events.filter(e => e.status === 'tentative').sort((a,b) => a.start.localeCompare(b.start));
+  const all = allEvs().sort((a,b) => sortKey(a)-sortKey(b));
+  const conf = all.filter(isConf);
+  const tent = all.filter(e => !isConf(e));
 
-  document.getElementById('e-total').textContent = events.length;
-  document.getElementById('e-conf').textContent = conf.length;
-  document.getElementById('e-tent').textContent = tent.length;
+  document.getElementById('s-total').textContent = all.length;
+  document.getElementById('s-conf').textContent = conf.length;
+  document.getElementById('s-tent').textContent = tent.length;
+  document.getElementById('s-net').textContent = all.filter(e=>(e.type||'').toLowerCase().includes('network')).length;
+  document.getElementById('s-ind').textContent = all.filter(e=>(e.type||'').toLowerCase().includes('industry')).length;
 
-  if (events.length > 1) {
-    const starts = events.map(e => e.start).sort();
-    const ends = events.map(e => e.end).sort();
-    document.getElementById('e-span').textContent = daysBetween(starts[0], ends[ends.length-1]) + 'd';
-  }
-
-  function evCard(ev) {
-    const dur = daysBetween(ev.start, ev.end);
-    const durStr = dur > 0 ? ' · ' + dur + 'd' : '';
-    const catStr = ev.cat ? ' · ' + ev.cat : '';
-    return `<div class="ev-card ${ev.status}">
-      <div class="ev-dot ${ev.status}"></div>
+  function card(ev) {
+    const status = isConf(ev) ? 'confirmed' : 'tentative';
+    const isM = ev._manual;
+    const meta = [
+      ev.year && ev.month ? `${ev.month} ${ev.year}` : (ev.month || ev.year || ''),
+      ev.date,
+      ev.location ? ev.location : '',
+    ].filter(Boolean);
+    return `<div class="ev ${status}">
+      <div class="ev-dot ${status}"></div>
       <div>
-        <div class="ev-name">${ev.name}</div>
-        <div class="ev-meta">${fmtDate(ev.start)}${ev.end !== ev.start ? ' → ' + fmtDate(ev.end) : ''}${catStr}${durStr}</div>
+        <div class="ev-name">${ev.name || '(unnamed)'}</div>
+        <div class="ev-sub">${meta.map(m=>`<span class="ev-pill">${m}</span>`).join('')}</div>
       </div>
-      <div class="ev-actions">
-        <span class="badge ${ev.status === 'confirmed' ? 'b-conf' : 'b-tent'}">${ev.status}</span>
-        <div style="display:flex;gap:8px;margin-top:4px">
-          <button class="tog-btn" onclick="toggleStatus(${ev.id})">${ev.status === 'confirmed' ? '→ tentative' : '→ confirm'}</button>
-          <button class="icon-btn" onclick="deleteEvent(${ev.id})" title="Remove">✕</button>
-        </div>
+      <div class="ev-right">
+        <span class="badge ${status==='confirmed'?'bc':'bt'}">${status}</span>
+        ${ev.type ? `<span class="badge btype">${ev.type}</span>` : ''}
+        ${isM ? `<div style="display:flex;gap:8px;margin-top:2px"><button class="ibtn" onclick="toggleManual(${ev._id})">${status==='confirmed'?'→ tentative':'→ confirm'}</button><button class="dbtn" onclick="removeManual(${ev._id})">✕</button></div>` : ''}
       </div>
     </div>`;
   }
 
-  const confEl = document.getElementById('confirmed-list');
-  const tentEl = document.getElementById('tentative-list');
-  confEl.innerHTML = conf.length ? conf.map(evCard).join('') : '<div style="font-size:12px;color:#2a2a2a;padding:8px 0">None yet</div>';
-  tentEl.innerHTML = tent.length ? tent.map(evCard).join('') : '<div style="font-size:12px;color:#2a2a2a;padding:8px 0">None yet</div>';
+  document.getElementById('conf-list').innerHTML = conf.length ? conf.map(card).join('') : '<div class="none-msg">No confirmed events</div>';
+  document.getElementById('tent-list').innerHTML = tent.length ? tent.map(card).join('') : '<div class="none-msg">No tentative events</div>';
 }
 
-function addEvent() {
-  const name = document.getElementById('new-name').value.trim();
-  const start = document.getElementById('new-start').value;
-  const end = document.getElementById('new-end').value || start;
-  const status = document.getElementById('new-status').value;
-  const cat = document.getElementById('new-cat').value.trim();
-  if (!name || !start) { alert('Please enter a name and start date.'); return; }
-  events.push({ id: nextId++, name, start, end: end || start, status, cat });
-  document.getElementById('new-name').value = '';
-  document.getElementById('new-cat').value = '';
+function toggleManual(id) {
+  const ev = manualEvents.find(e=>e._id===id);
+  if (ev) ev.confirmed = isConf(ev) ? '' : 'Confirmed';
   renderEvents();
 }
 
-function deleteEvent(id) {
-  events = events.filter(e => e.id !== id);
+function removeManual(id) {
+  manualEvents = manualEvents.filter(e=>e._id!==id);
   renderEvents();
 }
 
-function toggleStatus(id) {
-  const ev = events.find(e => e.id === id);
-  if (ev) ev.status = ev.status === 'confirmed' ? 'tentative' : 'confirmed';
+function addManual() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { alert('Please enter an event name'); return; }
+  manualEvents.push({
+    _manual:true, _id:nextId++,
+    year: document.getElementById('f-year').value,
+    month: document.getElementById('f-month').value,
+    name, type: document.getElementById('f-type').value,
+    date: document.getElementById('f-date').value,
+    location: document.getElementById('f-loc').value,
+    confirmed: document.getElementById('f-status').value === 'confirmed' ? 'Confirmed' : '',
+  });
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-date').value = '';
+  document.getElementById('f-loc').value = '';
   renderEvents();
-  renderTimeline();
-  renderImpact();
 }
 
 function renderTimeline() {
-  if (!events.length) { document.getElementById('tl-rows').innerHTML = '<div class="empty-msg">No events to display</div>'; return; }
-  const sorted = [...events].sort((a,b) => a.start.localeCompare(b.start));
-  const minD = new Date(sorted[0].start);
-  const maxD = new Date(sorted[sorted.length-1].end);
-  minD.setDate(minD.getDate() - 7);
-  maxD.setDate(maxD.getDate() + 14);
+  const all = allEvs().sort((a,b)=>sortKey(a)-sortKey(b));
+  if (!all.length) { document.getElementById('tl-rows').innerHTML='<div class="empty-msg">No events</div>'; return; }
 
-  const totalDays = daysBetween(minD.toISOString().slice(0,10), maxD.toISOString().slice(0,10));
-  const today = new Date();
-  const todayPct = Math.max(0, Math.min(100, daysBetween(minD.toISOString().slice(0,10), today.toISOString().slice(0,10)) / totalDays * 100));
+  const years = all.map(e=>parseInt(e.year)||2026);
+  const minY = Math.min(...years), maxY = Math.max(...years);
+  const firstMi = Math.max(0, monthIndex(all[0].month));
+  const lastMi = monthIndex(all[all.length-1].month);
 
-  const months = [];
-  let cur = new Date(minD); cur.setDate(1);
-  while (cur <= maxD) {
-    months.push(cur.toLocaleDateString('en-GB', {month:'short', year:'2-digit'}));
-    cur.setMonth(cur.getMonth() + 1);
+  const startAbs = minY * 12 + firstMi - 1;
+  const endAbs = maxY * 12 + (lastMi >= 0 ? lastMi : 11) + 2;
+  const totalM = endAbs - startAbs;
+
+  const now = new Date();
+  const todayAbs = now.getFullYear() * 12 + now.getMonth();
+  const todayPct = Math.max(0, Math.min(100, (todayAbs - startAbs) / totalM * 100));
+
+  const labels = [];
+  for (let m = startAbs; m <= endAbs; m++) {
+    labels.push(MONTHS[m%12].slice(0,3) + ' ' + String(Math.floor(m/12)).slice(2));
   }
-  document.getElementById('tl-months').innerHTML = months.map(m => `<div class="month-label">${m}</div>`).join('');
+  document.getElementById('tl-months').innerHTML = labels.map(l=>`<div class="tl-mlbl">${l}</div>`).join('');
+  document.getElementById('tl-status').textContent = `${all.length} events · ${minY}–${maxY}`;
 
-  document.getElementById('tl-rows').innerHTML = events.map(ev => {
-    const left = Math.max(0, daysBetween(minD.toISOString().slice(0,10), ev.start) / totalDays * 100);
-    const width = Math.max(0.8, (daysBetween(ev.start, ev.end) + 1) / totalDays * 100);
+  document.getElementById('tl-rows').innerHTML = all.map(ev => {
+    const mi = monthIndex(ev.month);
+    const evAbs = (parseInt(ev.year)||2026)*12 + (mi>=0?mi:0);
+    const left = Math.max(0, (evAbs-startAbs)/totalM*100);
+    const width = Math.max(2, 1/totalM*100);
+    const status = isConf(ev) ? 'confirmed' : 'tentative';
     return `<div class="tl-row">
-      <div class="tl-label" title="${ev.name}">${ev.name}</div>
+      <div class="tl-lbl" title="${ev.name||''}">${ev.name||'(unnamed)'}</div>
       <div class="tl-track">
-        <div class="today-line" style="left:${todayPct.toFixed(1)}%"></div>
-        <div class="tl-bar ${ev.status}" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%"></div>
+        <div class="tl-today" style="left:${todayPct.toFixed(1)}%"></div>
+        <div class="tl-bar ${status}" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%"></div>
       </div>
     </div>`;
   }).join('');
 }
 
 function renderImpact() {
-  const sorted = [...events].sort((a,b) => (daysBetween(b.start,b.end)) - (daysBetween(a.start,a.end)));
-  if (!sorted.length) {
-    document.getElementById('impact-list').innerHTML = '<div class="empty-msg">No events yet</div>';
-    document.getElementById('project-window').innerHTML = '<div class="pw-main">Add events to see the project window</div>';
-    return;
-  }
-  document.getElementById('impact-list').innerHTML = sorted.map(ev => {
-    const dur = daysBetween(ev.start, ev.end) + 1;
-    return `<div class="impact-row">
-      <div>
-        <span class="impact-name">${ev.name}</span>
-        <span class="impact-tag">${ev.status === 'tentative' ? '(tentative)' : ''}</span>
-      </div>
-      <div class="impact-right">
-        <div class="impact-span">${dur} day${dur !== 1 ? 's' : ''}</div>
-        <div class="impact-dates">${fmtDate(ev.start)} → ${fmtDate(ev.end)}</div>
-      </div>
-    </div>`;
-  }).join('');
+  const all = allEvs();
+  if (!all.length) return;
 
-  const starts = events.map(e => e.start).sort();
-  const ends = events.map(e => e.end).sort();
-  const total = daysBetween(starts[0], ends[ends.length-1]);
-  const conf = events.filter(e => e.status === 'confirmed').length;
-  document.getElementById('project-window').innerHTML = `
-    <div class="pw-main">Total window: <span>${total} days</span> &nbsp;·&nbsp; ${fmtDate(starts[0])} to ${fmtDate(ends[ends.length-1])}</div>
-    <div class="pw-sub">${conf} confirmed · ${events.length - conf} tentative</div>
+  const byType = {};
+  all.forEach(e=>{ const t=e.type||'Unknown'; byType[t]=(byType[t]||0)+1; });
+  document.getElementById('imp-type').innerHTML = Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([t,n])=>
+    `<div class="imp-row"><div><div class="imp-name">${t}</div></div><div class="imp-val">${n} event${n!==1?'s':''}</div></div>`
+  ).join('');
+
+  const byMonth = {};
+  all.forEach(e=>{
+    const k = `${e.month||''}${e.year?' '+e.year:''}`.trim()||'Unknown';
+    if (!byMonth[k]) byMonth[k]={conf:0,tent:0,sk:sortKey(e)};
+    if (isConf(e)) byMonth[k].conf++; else byMonth[k].tent++;
+  });
+  const ms = Object.entries(byMonth).sort((a,b)=>a[1].sk-b[1].sk);
+  document.getElementById('imp-month').innerHTML = ms.map(([m,v])=>
+    `<div class="imp-row">
+      <div><div class="imp-name">${m}</div><div class="imp-sub">${v.conf} confirmed · ${v.tent} tentative</div></div>
+      <div><div class="imp-val">${v.conf+v.tent}</div><div class="imp-sub2">event${v.conf+v.tent!==1?'s':''}</div></div>
+    </div>`
+  ).join('');
+
+  const years = all.map(e=>parseInt(e.year)||2026);
+  const minY=Math.min(...years), maxY=Math.max(...years);
+  const conf=all.filter(isConf).length;
+  document.getElementById('imp-window').innerHTML = `
+    <div class="pw-main">Spanning <em>${minY===maxY?minY:minY+'–'+maxY}</em> · ${all.length} total events</div>
+    <div class="pw-sub">${conf} confirmed · ${all.length-conf} tentative / unconfirmed</div>
   `;
 }
 
 async function loadSheet() {
-  document.getElementById('ev-status').textContent = 'Fetching sheet...';
+  document.getElementById('ev-status').textContent = 'Fetching...';
   const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${GID}&headers=1`;
   try {
     const res = await fetch(url);
     const text = await res.text();
-    const json = JSON.parse(text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/)[1]);
-    if (json.status !== 'ok') throw new Error('Sheet error');
+    const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/);
+    if (!match) throw new Error('no match');
+    const json = JSON.parse(match[1]);
+    if (json.status !== 'ok') throw new Error('not ok');
 
-    const headers = json.table.cols.map(c => c.label || '');
-    const rows = json.table.rows.map(row => {
-      const obj = {};
-      headers.forEach((h,i) => { obj[h] = row.c && row.c[i] ? (row.c[i].f || row.c[i].v || '') : ''; });
-      return obj;
-    }).filter(r => Object.values(r).some(v => v !== ''));
+    const cols = json.table.cols.map(c=>c.label||'');
+    const fi = kws => cols.findIndex(c=>kws.some(k=>c.toLowerCase().replace(/\s/g,'').includes(k.replace(/\s/g,''))));
+    const iY=fi(['year']), iMo=fi(['month']), iN=fi(['eventname','name']), iT=fi(['eventtype','type']);
+    const iD=fi(['date']), iL=fi(['location']), iB=fi(['budget']), iTg=fi(['targeted','target']), iC=fi(['confirmed']);
 
-    document.getElementById('ev-status').textContent = `Live · ${rows.length} rows`;
-    document.getElementById('sheet-msg').textContent = `Connected to Google Sheet · ${rows.length} rows`;
-    document.getElementById('sheet-msg').className = 'sheet-status ok';
+    const g = (row,i) => { if(i<0||!row.c||!row.c[i]) return ''; const c=row.c[i]; return String(c.f||c.v||'').trim(); };
 
-    const statusCol = headers.find(h => h.toLowerCase().includes('status')) || headers[1] || '';
-    let done = 0, prog = 0, block = 0;
-    rows.forEach(r => {
-      const sv = String(r[statusCol] || '').toLowerCase();
-      if (sv.includes('done') || sv.includes('complete')) done++;
-      else if (sv.includes('progress') || sv.includes('doing') || sv.includes('wip')) prog++;
-      else if (sv.includes('block') || sv.includes('stuck')) block++;
-    });
-    document.getElementById('t-total').textContent = rows.length;
-    document.getElementById('t-done').textContent = done;
-    document.getElementById('t-prog').textContent = prog;
-    document.getElementById('t-block').textContent = block;
-    document.getElementById('task-status').textContent = `${rows.length} tasks from Google Sheet`;
+    sheetEvents = json.table.rows.map(row=>({
+      year:g(row,iY), month:g(row,iMo), name:g(row,iN), type:g(row,iT),
+      date:g(row,iD), location:g(row,iL), budget:g(row,iB), target:g(row,iTg), confirmed:g(row,iC)
+    })).filter(r=>r.name||r.month);
 
-    const dispHeaders = headers.filter(h => h).slice(0, 6);
-    document.getElementById('task-head').innerHTML = dispHeaders.map(h =>
-      `<th>${h}</th>`
-    ).join('');
-    document.getElementById('task-body').innerHTML = rows.slice(0, 60).map(row =>
-      '<tr>' + dispHeaders.map(h => {
-        const v = String(row[h] || '');
-        const sv = v.toLowerCase();
-        if (h === statusCol && v) {
-          const col = sv.includes('done') || sv.includes('complete') ? '#4ec94e'
-            : sv.includes('block') || sv.includes('stuck') ? '#b94a4a'
-            : sv.includes('progress') || sv.includes('wip') ? '#4a7fa0' : '#555';
-          return `<td><span style="background:#111;color:${col};border:1px solid ${col}44;border-radius:99px;padding:2px 8px;font-size:10px">${v}</span></td>`;
+    const n = sheetEvents.length;
+    const c = sheetEvents.filter(isConf).length;
+    document.getElementById('ev-status').textContent = `Live · ${n} events`;
+    document.getElementById('ev-notice').textContent = `Connected to Google Sheet · ${n} events loaded · ${c} confirmed`;
+    document.getElementById('ev-notice').className = 'notice ok';
+    document.getElementById('all-status').textContent = `${n} rows from sheet`;
+
+    const dispCols = cols.filter(c=>c).slice(0,9);
+    document.getElementById('all-head').innerHTML = dispCols.map(c=>`<th>${c}</th>`).join('');
+    document.getElementById('all-body').innerHTML = json.table.rows.map(row=>{
+      return '<tr>'+dispCols.map((col)=>{
+        const ci=cols.indexOf(col);
+        const cell=row.c&&row.c[ci];
+        const v=cell?String(cell.f||cell.v||''):'';
+        if (ci===iC&&v) {
+          const ok=v.toLowerCase().includes('confirm');
+          return `<td><span style="color:${ok?'#4ec94e':'#2a2a2a'};background:${ok?'#0d1e0d':'#141414'};border:1px solid ${ok?'#1a3a1a':'#1e1e1e'};border-radius:99px;padding:2px 8px;font-size:10px">${v}</span></td>`;
         }
-        return `<td>${v}</td>`;
-      }).join('') + '</tr>'
-    ).join('');
-    if (rows.length) document.getElementById('task-empty').style.display = 'none';
+        return `<td title="${v}">${v}</td>`;
+      }).join('')+'</tr>';
+    }).join('');
+    if (n) document.getElementById('all-empty').style.display='none';
 
+    renderEvents();
+    renderImpact();
   } catch(e) {
-    document.getElementById('ev-status').textContent = 'Sheet not accessible';
-    document.getElementById('sheet-msg').textContent = 'Could not reach sheet — make sure it is shared as "Anyone with the link can view"';
-    document.getElementById('sheet-msg').className = 'sheet-status';
-    document.getElementById('task-status').textContent = 'Connection failed';
+    document.getElementById('ev-status').textContent = 'Connection failed';
+    document.getElementById('ev-notice').textContent = 'Could not load sheet. Make sure it is shared as "Anyone with the link can view"';
+    document.getElementById('ev-notice').className = 'notice warn';
   }
 }
 
-const today = new Date().toISOString().slice(0, 10);
-document.getElementById('new-start').value = today;
-document.getElementById('new-end').value = today;
-renderEvents();
 loadSheet();
+setInterval(loadSheet, 60000);
 </script>
 </body>
 </html>
